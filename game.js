@@ -7,8 +7,7 @@
   const format = seconds => Math.floor(seconds/60)+":"+String(Math.floor(seconds)%60).padStart(2,"0");
   const STORE = "powder-rush-mini-1";
   const query = new URLSearchParams(location.search);
-  const webApp = window.Telegram?.WebApp;
-  const telegram = webApp && (webApp.platform !== "unknown" || webApp.initData);
+  let webApp, telegram = false;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = $("mountain");
   const touches = new Map(), keys = new Set();
@@ -77,6 +76,9 @@
   };
 
   function initTelegram() {
+    if (telegram) return;
+    webApp = window.Telegram?.WebApp;
+    telegram = Boolean(webApp && (webApp.platform !== "unknown" || webApp.initData));
     if (!telegram) return;
     const syncInsets=()=> {
       const viewport=window.visualViewport;
@@ -101,6 +103,7 @@
     }
     webApp.onEvent("viewportChanged",syncInsets);
     webApp.BackButton.onClick(()=>{ if(isPlaying()) pause(); else if(game.state!=="menu") menu(); });
+    if (game.state!=="menu") webApp.BackButton.show();
     syncInsets();
   }
 
@@ -394,6 +397,7 @@
   try {
     view=new MountainView(canvas);
     installControls();
+    $("tg-sdk").addEventListener("load",initTelegram,{once:true});
     initTelegram();
     choose(prefs.level);
     updateOptions();
